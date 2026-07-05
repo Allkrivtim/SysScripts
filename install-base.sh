@@ -7,7 +7,7 @@ os="${1:-$(. /etc/os-release && echo "$ID")}"
 #Обновление и установка базовых пакетов
 apt-get update && apt-get upgrade -y
 
-apt-get install -y curl git nginx nano certbot python3-certbot-nginx htop ncdu tmux zip unzip tree tcpdump mtr ufw fail2ban ca-certificates gnupg
+apt-get install -y curl git nginx micro certbot python3-certbot-nginx htop ncdu tmux zip unzip tree tcpdump mtr ufw fail2ban ca-certificates gnupg
 
 #Установка Docker и Docker-Compose(plugin)
 install -m 0755 -d /etc/apt/keyrings
