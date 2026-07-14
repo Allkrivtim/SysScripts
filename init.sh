@@ -12,6 +12,10 @@ hostnamectl set-hostname "$host"
 
 #Файервол(nftables)
 ufw allow OpenSSH
+ufw allow 22/tcp
 ufw allow 443
 ufw allow 80
 ufw --force enable
+
+#Пароль
+sed -i 's/^#*PasswordAuthentication.*/PasswordAuthentication no/' /etc/ssh/sshd_config && sudo systemctl restart sshd
