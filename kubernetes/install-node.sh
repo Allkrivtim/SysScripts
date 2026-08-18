@@ -9,33 +9,37 @@ CONTROL_PLANE_ENDPOINT="${CONTROL_PLANE_ENDPOINT:-}"
 KUBEADM_TOKEN="${KUBEADM_TOKEN:-}"
 DISCOVERY_TOKEN_CA_CERT_HASH="${DISCOVERY_TOKEN_CA_CERT_HASH:-}"
 NODE_NAME="${NODE_NAME:-}"
-PREPARE_ONLY=false
+JOIN_CLUSTER=false
 
 usage() {
     cat <<EOF
 Использование:
-  sudo $0 --prepare-only
-  sudo $0 <CONTROL_PLANE_IP:6443> <TOKEN> <sha256:HASH>
-  sudo $0 --control-plane-endpoint <HOST:PORT> --token <TOKEN> \\
+  sudo $0
+  sudo $0 --join <CONTROL_PLANE_IP:6443> <TOKEN> <sha256:HASH>
+  sudo $0 --join --control-plane-endpoint <HOST:PORT> --token <TOKEN> \\
     --discovery-token-ca-cert-hash <sha256:HASH> [--node-name <NAME>]
 
-Переменные окружения:
+Переменные окружения (параметры подключения используются только вместе с --join):
   KUBERNETES_MINOR=${KUBERNETES_MINOR}  CRI_SOCKET=${CRI_SOCKET}
   CONTROL_PLANE_ENDPOINT, KUBEADM_TOKEN, DISCOVERY_TOKEN_CA_CERT_HASH, NODE_NAME
 EOF
 }
 
-if (( $# >= 3 )) && [[ $1 != --* ]]; then
-    CONTROL_PLANE_ENDPOINT="$1"
-    KUBEADM_TOKEN="$2"
-    DISCOVERY_TOKEN_CA_CERT_HASH="$3"
-    shift 3
-fi
-
 while (( $# > 0 )); do
     case "$1" in
+        --join)
+            JOIN_CLUSTER=true
+            shift
+            if (( $# >= 3 )) && [[ $1 != --* ]]; then
+                CONTROL_PLANE_ENDPOINT="$1"
+                KUBEADM_TOKEN="$2"
+                DISCOVERY_TOKEN_CA_CERT_HASH="$3"
+                shift 3
+            fi
+            ;;
         --prepare-only)
-            PREPARE_ONLY=true
+            # Обратная совместимость: установка без подключения теперь является режимом по умолчанию.
+            warn "--prepare-only больше не нужен: установка без подключения выполняется по умолчанию."
             shift
             ;;
         --control-plane-endpoint)
@@ -72,12 +76,12 @@ done
 require_supported_host
 check_host_resources 1
 
-if [[ -s /etc/kubernetes/kubelet.conf ]]; then
+if [[ ${JOIN_CLUSTER} == true && -s /etc/kubernetes/kubelet.conf ]]; then
     ok "Эта машина уже присоединена к Kubernetes-кластеру."
     exit 0
 fi
 
-if [[ ${PREPARE_ONLY} != true ]]; then
+if [[ ${JOIN_CLUSTER} == true ]]; then
     [[ ${CONTROL_PLANE_ENDPOINT} =~ ^[^[:space:]]+:[0-9]+$ ]] || \
         die "Укажите control-plane endpoint в формате HOST:PORT."
     [[ ${KUBEADM_TOKEN} =~ ^[a-z0-9]{6}\.[a-z0-9]{16}$ ]] || \
@@ -88,8 +92,9 @@ fi
 
 prepare_kubernetes_host
 
-if [[ ${PREPARE_ONLY} == true ]]; then
-    ok "Worker-нода подготовлена. Запустите скрипт ещё раз с параметрами kubeadm join."
+if [[ ${JOIN_CLUSTER} != true ]]; then
+    ok "Kubernetes-компоненты worker-ноды установлены. Подключение к кластеру не выполнялось."
+    info "Для подключения используйте: $0 --join <HOST:PORT> <TOKEN> <sha256:HASH>"
     exit 0
 fi
 

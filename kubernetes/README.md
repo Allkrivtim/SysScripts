@@ -3,7 +3,7 @@
 Два скрипта устанавливают кластер Kubernetes на Ubuntu/Debian с `containerd`:
 
 - `install-control-plane.sh` — инициализирует control plane и устанавливает Calico;
-- `install-node.sh` — готовит и присоединяет worker-ноду.
+- `install-node.sh` — устанавливает компоненты worker-ноды; подключение выполняется только с `--join`.
 
 По умолчанию устанавливаются Kubernetes `v1.36` из `pkgs.k8s.io` и Calico `v3.32.1`.
 
@@ -55,20 +55,24 @@ sudo KUBERNETES_MINOR=v1.35 POD_NETWORK_CIDR=10.244.0.0/16 ./install-control-pla
 
 ## Worker-нода
 
-Используйте значения, которые напечатал control-plane-скрипт:
+Для установки worker-ноды без подключения к кластеру:
 
 ```bash
 cd kubernetes
-sudo ./install-node.sh \
+sudo ./install-node.sh
+```
+
+Скрипт не запрашивает адрес control plane, token или CA hash и не выполняет `kubeadm join`.
+
+Чтобы отдельно подключить уже установленную ноду, используйте значения, которые
+напечатал control-plane-скрипт:
+
+```bash
+cd kubernetes
+sudo ./install-node.sh --join \
   10.0.0.10:6443 \
   abcdef.0123456789abcdef \
   sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
-```
-
-Чтобы только установить зависимости, а присоединить ноду позже:
-
-```bash
-sudo ./install-node.sh --prepare-only
 ```
 
 Токен по умолчанию живёт 24 часа. Новый можно получить на control plane:

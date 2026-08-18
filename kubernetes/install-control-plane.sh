@@ -98,7 +98,7 @@ if [[ ${INSTALL_CNI} == true ]]; then
 
     kubectl apply --server-side -f "${calico_dir}/calico-crds.yaml"
     kubectl apply --server-side -f "${calico_dir}/tigera-operator.yaml"
-    kubectl wait --for=condition=Established crd/installations.operator.tigera.io --timeout=120s
+    kubectl wait --for=condition=Established crd --all --timeout=120s
     kubectl apply --server-side -f "${calico_dir}/custom-resources.yaml"
 
     if kubectl wait --for=condition=Available deployment/tigera-operator \
@@ -126,7 +126,7 @@ token="$(awk '{print $5}' <<<"${join_command}")"
 ca_hash="$(awk '{print $7}' <<<"${join_command}")"
 
 echo "${BOLD}На каждой worker-ноде выполните:${RESET}"
-printf 'sudo ./install-node.sh %q %q %q\n' "${endpoint}" "${token}" "${ca_hash}"
+printf 'sudo ./install-node.sh --join %q %q %q\n' "${endpoint}" "${token}" "${ca_hash}"
 echo
 warn "Join token действует ${JOIN_TOKEN_TTL}; команда также сохранена в /root/kubeadm-join-command.txt (права 600)."
 ok "Control plane Kubernetes готов."
