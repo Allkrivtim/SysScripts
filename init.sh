@@ -74,6 +74,7 @@ cat > /etc/systemd/system/sshd.service.d/oom-protect.conf << 'EOF'
 [Service]
 OOMScoreAdjust=-1000
 EOF
+ok "oom fix set up."
 
 systemctl daemon-reload
 systemctl restart ssh 2>/dev/null || systemctl restart sshd
