@@ -60,6 +60,24 @@ else
     exit 1
 fi
 
+# ---------- Защита от OOM ----------
+apt install earlyoom -y
+systemctl enable --now earlyoom
+mkdir -p /etc/systemd/system/ssh.service.d /etc/systemd/system/sshd.service.d
+
+cat > /etc/systemd/system/ssh.service.d/oom-protect.conf << 'EOF'
+[Service]
+OOMScoreAdjust=-1000
+EOF
+
+cat > /etc/systemd/system/sshd.service.d/oom-protect.conf << 'EOF'
+[Service]
+OOMScoreAdjust=-1000
+EOF
+
+systemctl daemon-reload
+systemctl restart ssh 2>/dev/null || systemctl restart sshd
+
 # ---------- SSH-ключи ----------
 step "SSH-keys"
 install_key() {
