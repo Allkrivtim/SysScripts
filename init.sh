@@ -61,6 +61,7 @@ else
 fi
 
 # ---------- Защита от OOM ----------
+step "OOM fix"
 apt install earlyoom -y
 systemctl enable --now earlyoom
 mkdir -p /etc/systemd/system/ssh.service.d /etc/systemd/system/sshd.service.d
@@ -74,7 +75,7 @@ cat > /etc/systemd/system/sshd.service.d/oom-protect.conf << 'EOF'
 [Service]
 OOMScoreAdjust=-1000
 EOF
-ok "oom fix set up."
+ok "OOM fix set up."
 
 systemctl daemon-reload
 systemctl restart ssh 2>/dev/null || systemctl restart sshd
